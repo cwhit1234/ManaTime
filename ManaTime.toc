@@ -1,0 +1,33 @@
+## Interface: 11509
+## Title: ManaTime
+## Notes: Clean, customizable five-second-rule and mana tick bars.
+## Author: Raizen
+## Version: @project-version@
+## SavedVariables: ManaTimeDB
+## SavedVariablesPerCharacter: ManaTimeActiveProfile
+## IconTexture: Interface\Icons\Spell_Nature_ManaRegenTotem
+## X-Category: Mana
+## X-License: MIT
+
+# Embedded libraries (LibStub -> CallbackHandler-1.0 -> LibSharedMedia-3.0)
+embeds.xml
+
+# Localization
+Locales\enUS.lua
+
+# Storage + media
+Config.lua
+Media.lua
+
+# Five-second-rule / mana-tick engine
+ManaCore.lua
+
+# Display
+Bars.lua
+
+# Bootstrap (loads after modules so all MT.* handlers exist)
+Core.lua
+
+# Configuration UI
+Options\Widgets.lua
+Options\Panel.lua
