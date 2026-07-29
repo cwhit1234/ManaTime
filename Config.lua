@@ -33,25 +33,21 @@ local defaults = {
 	-- "fill":  bar starts empty and fills as the timer runs out.
 	fillDirection = "drain",
 
-	-- Seconds the regen color holds once the five-second window closes,
-	-- before the bar settles back into tick colors. 0 disables the flash.
-	regenFlash    = 0.75,
-
 	colors = {
 		bg     = { 0.05, 0.05, 0.05, 0.80 },
 		border = { 0.00, 0.00, 0.00, 1.00 },
 		text   = { 1.00, 1.00, 1.00, 1.00 },
 	},
 
-	-- One bar, three states. It rides the two-second mana tick by default
-	-- and recolors to `fsr` for the five-second window, exactly like the
-	-- original FiveSecondRule bar.
+	-- One bar, two states. It rides the two-second mana tick by default and
+	-- recolors for the five-second window, exactly like the original
+	-- FiveSecondRule bar. Green means regenerating, red means it is not --
+	-- the swap back to green is itself the cue that regen has resumed.
 	bar = {
 		width = 260, height = 22,
 		point = "CENTER", relPoint = "CENTER", x = 0, y = -140,
-		tickColor  = { 0.55, 0.40, 0.90, 1.00 },   -- riding the mana tick
-		fsrColor   = { 0.30, 0.55, 0.95, 1.00 },   -- regen suspended
-		regenColor = { 0.30, 0.85, 0.40, 1.00 },   -- regen just resumed
+		tickColor = { 0.25, 0.80, 0.35, 1.00 },   -- riding the mana tick
+		fsrColor  = { 0.85, 0.25, 0.25, 1.00 },   -- regen suspended
 	},
 }
 Config.defaults = defaults

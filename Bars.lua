@@ -2,15 +2,16 @@ local addonName, MT = ...
 
 -- =====================================================================
 --  Bars.lua
---  One StatusBar with three states, styled live from the active profile
+--  One StatusBar with two states, styled live from the active profile
 --  and repositioned by dragging while unlocked.
 --
 --    tick   the resting state: the bar rides the server's two-second
 --           mana regen tick.
 --    fsr    a mana spend recolors the same bar and it counts down the
 --           five seconds of suspended regen.
---    regen  a brief flash as the window closes and regen resumes,
---           before the bar settles back into tick colors.
+--
+--  The swap back to tick colors is itself the cue that regen resumed --
+--  the color and the cadence both change, so nothing else is needed.
 -- =====================================================================
 
 local Bars = {}
@@ -152,14 +153,7 @@ local function ApplyState(bar, state)
 	bar._state = state
 
 	local barCfg = MT.Config.Get("bar")
-	local c
-	if state == "fsr" then
-		c = barCfg.fsrColor
-	elseif state == "regen" then
-		c = barCfg.regenColor
-	else
-		c = barCfg.tickColor
-	end
+	local c = (state == "fsr") and barCfg.fsrColor or barCfg.tickColor
 	bar.sb:SetStatusBarColor(c[1], c[2], c[3], c[4])
 
 	local L = MT.L
@@ -177,21 +171,15 @@ function Bars.OnUpdate()
 	bar:SetShown(show and true or false)
 	if not show then return end
 
-	-- State. The five-second window owns the bar while it runs; when it
-	-- closes the bar returns to the tick immediately and only the color
-	-- lingers, so the cue never costs you sight of the next tick.
+	-- The five-second window owns the bar while it runs; the instant it
+	-- closes the bar is back on the tick, in tick colors.
 	local state, remaining, duration
 	if core.fsrActive then
 		state = "fsr"
 		remaining, duration = core.GetFSR()
 	else
+		state = "tick"
 		remaining, duration = core.GetTick()
-		local flash = MT.Config.Get("regenFlash") or 0
-		if core.fsrEndedAt and flash > 0 and (GetTime() - core.fsrEndedAt) < flash then
-			state = "regen"
-		else
-			state = "tick"
-		end
 	end
 
 	ApplyState(bar, state)

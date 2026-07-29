@@ -183,14 +183,6 @@ local function BuildBarsTab(content)
 		get = function() return MT.Config.Get("bar.fsrColor") end,
 		set = function(v) MT.Config.Set("bar.fsrColor", v) end,
 	}), 22))
-	AddRefresher(GAdd(g, 2, Widgets.CreateColorSwatch(content, L["Regen flash color"], {
-		get = function() return MT.Config.Get("bar.regenColor") end,
-		set = function(v) MT.Config.Set("bar.regenColor", v) end,
-	}), 22))
-	AddRefresher(GAdd(g, 2, Widgets.CreateSlider(content, L["Regen flash time"], 0, 3, 0.05, {
-		get = function() return MT.Config.Get("regenFlash") end,
-		set = function(v) MT.Config.Set("regenFlash", v) end,
-	}), 40))
 
 	-- FULL-WIDTH GLOBAL SECTION --------------------------------------------
 	GSectionSpan(g, L["Global"])
@@ -325,8 +317,8 @@ end
 
 -- ---------------------------------------------------------------------
 --  Live preview bar (true-to-size, and it walks the real state machine:
---  a five-second window, the regen flash as it closes, then tick cycles,
---  so every color in the config is actually visible before you commit)
+--  a five-second window, then tick cycles, so both colors are actually
+--  visible before you commit to them)
 -- ---------------------------------------------------------------------
 local PREVIEW_FSR  = 5   -- seconds of the five-second window
 local PREVIEW_TICK = 6   -- seconds of tick cycling before it loops
@@ -370,19 +362,14 @@ local function BuildPreview(panel)
 			state, duration = "fsr", PREVIEW_FSR
 			remaining = PREVIEW_FSR - self.t
 		else
-			local since = self.t - PREVIEW_FSR
-			local flash = MT.Config.Get("regenFlash") or 0
-			state = (flash > 0 and since < flash) and "regen" or "tick"
-			duration = 2
-			remaining = duration - (since % duration)
+			state, duration = "tick", 2
+			remaining = duration - ((self.t - PREVIEW_FSR) % duration)
 		end
 
 		if self.state ~= state then
 			self.state = state
 			local barCfg = MT.Config.Get("bar")
-			local c = (state == "fsr" and barCfg.fsrColor)
-				or (state == "regen" and barCfg.regenColor)
-				or barCfg.tickColor
+			local c = (state == "fsr") and barCfg.fsrColor or barCfg.tickColor
 			sb:SetStatusBarColor(c[1], c[2], c[3], c[4])
 			label:SetText((state == "fsr") and MT.L["Five Second Rule"] or MT.L["Mana Tick"])
 		end

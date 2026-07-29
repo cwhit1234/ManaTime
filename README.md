@@ -2,19 +2,19 @@
 
 A clean, customizable **five second rule** bar for World of Warcraft **Classic Era**.
 
-One bar, three states. At rest it rides the server's two-second mana regen tick. Spend mana and the
-same bar recolors and counts down the five seconds your Spirit regen is suspended — so you can see
-at a glance how many ticks that cast is costing you. As regen resumes the bar flashes and settles
-back onto the tick.
+One bar, two states. At rest it rides the server's two-second mana regen tick in **green**. Spend
+mana and the same bar turns **red** and counts down the five seconds your Spirit regen is suspended
+— so you can see at a glance how many ticks that cast is costing you. When it swings back to green
+you're regenerating again.
 
 A modern replacement for FiveSecondRule / FiveSecondTracker.
 
 ## Features
 
-- **One bar, three states** — mana tick, five second rule, and a regen flash, each with its own
-  color.
+- **One bar, two states** — green while the mana tick is running, red while the five second rule
+  has your regen suspended. Both colors are yours to change.
 - **Fully customizable** — any bar texture and font from LibSharedMedia, custom colors, size, font
-  size and outline, drain-or-fill direction, and flash duration.
+  size and outline, and drain-or-fill direction.
 - **Place it your way** — drag the bar anywhere and lock it down.
 - **Profiles** — save layouts and reuse them across characters.
 - **Accurate** — a mana-costing cast *and* a matching mana decrease are both required, so
@@ -35,8 +35,8 @@ Copy the `ManaTime` folder into `World of Warcraft\_classic_era_\Interface\AddOn
 | `/mt lock` | Lock the bar in place |
 | `/mt toggle` | Toggle the lock |
 
-The config window's preview walks the full cycle — five second rule, regen flash, then tick — so
-you can see every color before you commit to it.
+The config window's preview walks the full cycle — five second rule, then tick — so you can see
+both colors before you commit to them.
 
 ## License
 

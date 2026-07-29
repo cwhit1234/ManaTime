@@ -37,7 +37,6 @@ ManaCore.isManaUser = false
 ManaCore.fsrActive  = false
 ManaCore.fsrStart   = 0
 ManaCore.fsrEnd     = 0
-ManaCore.fsrEndedAt = nil     -- GetTime() the window closed; drives the flash
 ManaCore.tickAnchor = nil     -- GetTime() of the last accepted regen tick
 ManaCore.tickSynced = false   -- false while tickAnchor is only a provisional guess
 
@@ -77,10 +76,9 @@ local function SpellCostsMana(spellID)
 end
 
 local function StartFSR(startTime)
-	ManaCore.fsrActive  = true
-	ManaCore.fsrStart   = startTime
-	ManaCore.fsrEnd     = startTime + FSR_DURATION
-	ManaCore.fsrEndedAt = nil
+	ManaCore.fsrActive = true
+	ManaCore.fsrStart  = startTime
+	ManaCore.fsrEnd    = startTime + FSR_DURATION
 end
 ManaCore.StartFSR = StartFSR
 
@@ -127,8 +125,7 @@ local function RefreshManaUser()
 	ManaCore.tickSynced = false
 
 	if wasManaUser and not ManaCore.isManaUser then
-		ManaCore.fsrActive  = false
-		ManaCore.fsrEndedAt = nil
+		ManaCore.fsrActive = false
 	end
 end
 
@@ -215,8 +212,7 @@ end
 -- ---------------------------------------------------------------------
 function ManaCore.Update()
 	if ManaCore.fsrActive and GetTime() >= ManaCore.fsrEnd then
-		ManaCore.fsrActive  = false
-		ManaCore.fsrEndedAt = ManaCore.fsrEnd
+		ManaCore.fsrActive = false
 	end
 end
 

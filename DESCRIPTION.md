@@ -7,14 +7,14 @@
 
 A clean, customizable **five second rule** bar for World of Warcraft **Classic Era**.
 
-One bar, three states. At rest it rides the server's two-second mana regen tick. Spend mana and the same bar recolors and counts down the five seconds your Spirit regen is suspended — so you can see at a glance how many ticks that cast is costing you. As regen resumes the bar flashes and settles back onto the tick. A modern replacement for FiveSecondRule / FiveSecondTracker.
+One bar, two states. At rest it rides the server's two-second mana regen tick in **green**. Spend mana and the same bar turns **red** and counts down the five seconds your Spirit regen is suspended — so you can see at a glance how many ticks that cast is costing you. When it swings back to green you're regenerating again. A modern replacement for FiveSecondRule / FiveSecondTracker.
 
 ## Features
 
-*   **One bar, three states** — the mana tick, the five second rule, and a brief regen flash as the window closes, each with its own color. No second bar to place and no extra clutter.
-*   **Fully customizable** — choose any bar texture and font from LibSharedMedia, set font size and outline, pick your own state / background / border / text colors, size the bar however you like, run the fill either way (full-to-empty or empty-to-full), and tune or disable the regen flash.
+*   **One bar, two states** — green while the mana tick is running, red while the five second rule has your regen suspended. No second bar to place and no extra clutter.
+*   **Fully customizable** — choose any bar texture and font from LibSharedMedia, set font size and outline, pick your own state / background / border / text colors, size the bar however you like, and run the fill either way (full-to-empty or empty-to-full).
 *   **Place it your way** — drag the bar anywhere and lock it down.
-*   **Live preview** — the config window walks the full cycle (five second rule, flash, tick) so every color is visible before you commit to it.
+*   **Live preview** — the config window walks the full cycle (five second rule, then tick) so both colors are visible before you commit to them.
 *   **Profiles** — save different layouts and reuse them across characters.
 *   **Accurate** — a mana-costing cast *and* a matching mana decrease are both required before the window starts, so a Clearcasting proc never starts a phantom five seconds, and Mana Burn or Drain Mana landing on you never does either. The tick cadence is extrapolated from the last observed tick, which is what keeps the bar honest *during* the window, when no mana is arriving to watch.
 *   **Lightweight & standalone** — no other addons required.
