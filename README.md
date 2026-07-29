@@ -1,22 +1,21 @@
 # ManaTime
 
-Clean, customizable **five second rule** and **mana tick** bars for World of Warcraft **Classic Era**.
+A clean, customizable **five second rule** bar for World of Warcraft **Classic Era**.
 
-Spending mana suspends your Spirit-based mana regeneration for five seconds, and the server
-regenerates on a continuous two-second tick — so every tick that lands inside that window returns
-nothing. ManaTime shows you both at once: how long the lockout has left, and exactly where the next
-tick falls inside it.
+One bar, three states. At rest it rides the server's two-second mana regen tick. Spend mana and the
+same bar recolors and counts down the five seconds your Spirit regen is suspended — so you can see
+at a glance how many ticks that cast is costing you. As regen resumes the bar flashes and settles
+back onto the tick.
 
 A modern replacement for FiveSecondRule / FiveSecondTracker.
 
 ## Features
 
-- **Two bars** — the five-second rule countdown, and the two-second mana tick cycle.
-- **Out of your way** — the bars appear when you spend mana and fade out the moment regen resumes.
-- **Regen cue** — the bar flips to a color of your choosing as the window closes.
-- **Fully customizable** — any bar texture and font from LibSharedMedia, custom colors, per-bar
-  sizing, font size and outline, and drain-or-fill direction.
-- **Place it your way** — drag each bar anywhere and lock it down.
+- **One bar, three states** — mana tick, five second rule, and a regen flash, each with its own
+  color.
+- **Fully customizable** — any bar texture and font from LibSharedMedia, custom colors, size, font
+  size and outline, drain-or-fill direction, and flash duration.
+- **Place it your way** — drag the bar anywhere and lock it down.
 - **Profiles** — save layouts and reuse them across characters.
 - **Accurate** — a mana-costing cast *and* a matching mana decrease are both required, so
   Clearcasting procs don't start a phantom window and Mana Burn doesn't either.
@@ -32,12 +31,12 @@ Copy the `ManaTime` folder into `World of Warcraft\_classic_era_\Interface\AddOn
 | Command | Action |
 |---|---|
 | `/mt` | Open the config window |
-| `/mt unlock` *(or `/mt move`)* | Unlock bars for dragging |
-| `/mt lock` | Lock bars in place |
+| `/mt unlock` *(or `/mt move`)* | Unlock the bar for dragging |
+| `/mt lock` | Lock the bar in place |
 | `/mt toggle` | Toggle the lock |
 
-While unlocked the bars stay on screen and animate, so you can position and style them without
-casting anything.
+The config window's preview walks the full cycle — five second rule, regen flash, then tick — so
+you can see every color before you commit to it.
 
 ## License
 

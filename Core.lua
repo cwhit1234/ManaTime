@@ -53,13 +53,13 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 
 -- Display driver (reads derived state each frame; no timing math here).
--- ManaCore must tick first so the bars read fresh state, and it is driven
+-- ManaCore must tick first so the bar reads fresh state, and it is driven
 -- from here rather than from its own frame because this one is always
 -- shown -- a hidden frame's OnUpdate never runs again.
-frame:SetScript("OnUpdate", function(_, elapsed)
+frame:SetScript("OnUpdate", function()
 	if not MT.initialized then return end
 	MT.ManaCore.Update()
-	MT.Bars.OnUpdate(elapsed)
+	MT.Bars.OnUpdate()
 end)
 
 -- ---------------------------------------------------------------------

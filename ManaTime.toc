@@ -1,6 +1,6 @@
 ## Interface: 11509
 ## Title: ManaTime
-## Notes: Clean, customizable five-second-rule and mana tick bars.
+## Notes: A clean, customizable five second rule and mana tick bar.
 ## Author: Raizen
 ## Version: @project-version@
 ## SavedVariables: ManaTimeDB

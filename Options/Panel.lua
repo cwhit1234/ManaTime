@@ -2,7 +2,7 @@ local addonName, MT = ...
 
 -- =====================================================================
 --  Options/Panel.lua
---  The config panel: left-rail tabs (Bars / Profiles), a live preview
+--  The config panel: left-rail tabs (Bar / Profiles), a live preview
 --  bar, and Settings-API registration with a legacy fallback.
 -- =====================================================================
 
@@ -13,7 +13,6 @@ local Widgets = MT.Widgets
 local L
 
 Panel.refreshers = {}
-Panel.selectedBar = "fsr"   -- which bar the size / color controls edit
 
 local function AddRefresher(widget)
 	if widget and widget.Refresh then
@@ -151,79 +150,49 @@ local function OutlineItems()
 	}
 end
 
-local function BarDisplayName(key)
-	local L2 = MT.L
-	if key == "fsr" then return L2["Five Second Rule"] end
-	return L2["Mana Tick"]
-end
-
 -- ---------------------------------------------------------------------
---  Tab: Bars
+--  Tab: Bar
 -- ---------------------------------------------------------------------
 local function BuildBarsTab(content)
 	local g = NewGrid(content)
-	GHeader(g, 1, L["Bars"])
+	GHeader(g, 1, L["Bar"])
 	GAlign(g, 1, 2)   -- right column starts level with the first left control
 
-	-- TOP ROW: per-bar sections side by side -------------------------------
-	-- Left: which bars are shown
-	GSection(g, 1, L["Enabled Bars"])
-	AddRefresher(GAdd(g, 1, Widgets.CreateCheckbox(content, L["Five Second Rule"], {
-		get = function() return MT.Config.Get("bars.fsr.enabled") end,
-		set = function(v) MT.Config.Set("bars.fsr.enabled", v) end,
+	-- Left: the bar itself
+	GSection(g, 1, L["Bar"])
+	AddRefresher(GAdd(g, 1, Widgets.CreateCheckbox(content, L["Enable"], {
+		get = function() return MT.Config.Get("enabled") end,
+		set = function(v) MT.Config.Set("enabled", v) end,
 	}), 24))
-	AddRefresher(GAdd(g, 1, Widgets.CreateCheckbox(content, L["Mana Tick"], {
-		get = function() return MT.Config.Get("bars.tick.enabled") end,
-		set = function(v) MT.Config.Set("bars.tick.enabled", v) end,
-	}), 24))
+	AddRefresher(GAdd(g, 1, Widgets.CreateSlider(content, L["Width"], 60, 400, 1, {
+		get = function() return MT.Config.Get("bar.width") end,
+		set = function(v) MT.Config.Set("bar.width", v) end,
+	}), 40))
+	AddRefresher(GAdd(g, 1, Widgets.CreateSlider(content, L["Height"], 8, 48, 1, {
+		get = function() return MT.Config.Get("bar.height") end,
+		set = function(v) MT.Config.Set("bar.height", v) end,
+	}), 40))
 
-	-- Right: properties of the one bar picked in the dropdown
-	GSection(g, 2, L["Selected Bar"])
-	local barChoices = {
-		{ value = "fsr",  text = L["Five Second Rule"] },
-		{ value = "tick", text = L["Mana Tick"] },
-	}
-	local function SelectedText()
-		for _, c in ipairs(barChoices) do
-			if c.value == Panel.selectedBar then return c.text end
-		end
-		return Panel.selectedBar
-	end
-	AddRefresher(GAdd(g, 2, Widgets.CreateDropdown(content, L["Configure bar"], {
-		get = function() return SelectedText() end,
-		set = function(v)
-			Panel.selectedBar = v
-			Panel.RefreshAll()
-		end,
-		items = function() return barChoices end,
-	}), 44))
-	AddRefresher(GAdd(g, 2, Widgets.CreateSlider(content, L["Width"], 60, 400, 1, {
-		get = function() return MT.Config.Get("bars." .. Panel.selectedBar .. ".width") end,
-		set = function(v) MT.Config.Set("bars." .. Panel.selectedBar .. ".width", v) end,
-	}), 40))
-	AddRefresher(GAdd(g, 2, Widgets.CreateSlider(content, L["Height"], 8, 48, 1, {
-		get = function() return MT.Config.Get("bars." .. Panel.selectedBar .. ".height") end,
-		set = function(v) MT.Config.Set("bars." .. Panel.selectedBar .. ".height", v) end,
-	}), 40))
-	AddRefresher(GAdd(g, 2, Widgets.CreateColorSwatch(content, L["Color"], {
-		get = function() return MT.Config.Get("bars." .. Panel.selectedBar .. ".color") end,
-		set = function(v) MT.Config.Set("bars." .. Panel.selectedBar .. ".color", v) end,
+	-- Right: one color per state of that same bar
+	GSection(g, 2, L["Colors"])
+	AddRefresher(GAdd(g, 2, Widgets.CreateColorSwatch(content, L["Mana tick color"], {
+		get = function() return MT.Config.Get("bar.tickColor") end,
+		set = function(v) MT.Config.Set("bar.tickColor", v) end,
 	}), 22))
+	AddRefresher(GAdd(g, 2, Widgets.CreateColorSwatch(content, L["Five second rule color"], {
+		get = function() return MT.Config.Get("bar.fsrColor") end,
+		set = function(v) MT.Config.Set("bar.fsrColor", v) end,
+	}), 22))
+	AddRefresher(GAdd(g, 2, Widgets.CreateColorSwatch(content, L["Regen flash color"], {
+		get = function() return MT.Config.Get("bar.regenColor") end,
+		set = function(v) MT.Config.Set("bar.regenColor", v) end,
+	}), 22))
+	AddRefresher(GAdd(g, 2, Widgets.CreateSlider(content, L["Regen flash time"], 0, 3, 0.05, {
+		get = function() return MT.Config.Get("regenFlash") end,
+		set = function(v) MT.Config.Set("regenFlash", v) end,
+	}), 40))
 
-	-- Only the five-second bar has a regen color, so this control hides
-	-- itself when the tick bar is the one being edited.
-	local regenSwatch = GAdd(g, 2, Widgets.CreateColorSwatch(content, L["Regen color"], {
-		get = function() return MT.Config.Get("bars.fsr.regenColor") end,
-		set = function(v) MT.Config.Set("bars.fsr.regenColor", v) end,
-	}), 22)
-	local baseRefresh = regenSwatch.Refresh
-	regenSwatch.Refresh = function()
-		regenSwatch:SetShown(Panel.selectedBar == "fsr")
-		baseRefresh()
-	end
-	AddRefresher(regenSwatch)
-
-	-- FULL-WIDTH GLOBAL SECTION (everything that applies to all bars) -------
+	-- FULL-WIDTH GLOBAL SECTION --------------------------------------------
 	GSectionSpan(g, L["Global"])
 
 	-- Global column 1: texture, font, fill behavior
@@ -267,7 +236,7 @@ local function BuildBarsTab(content)
 		items = function() return directionChoices end,
 	}), 44))
 
-	-- Global column 2: colors + text + fade
+	-- Global column 2: chrome colors + text
 	local function ColorCfg(path)
 		return {
 			get = function() return MT.Config.Get(path) end,
@@ -285,10 +254,6 @@ local function BuildBarsTab(content)
 		get = function() return MT.Config.Get("showTimerText") end,
 		set = function(v) MT.Config.Set("showTimerText", v) end,
 	}), 24))
-	AddRefresher(GAdd(g, 2, Widgets.CreateSlider(content, L["Fade out time"], 0, 3, 0.05, {
-		get = function() return MT.Config.Get("fadeTime") end,
-		set = function(v) MT.Config.Set("fadeTime", v) end,
-	}), 40))
 
 	content:SetHeight(GHeight(g))
 end
@@ -359,8 +324,13 @@ local function BuildProfilesTab(content)
 end
 
 -- ---------------------------------------------------------------------
---  Live preview bar (true-to-size: mirrors the selected bar exactly)
+--  Live preview bar (true-to-size, and it walks the real state machine:
+--  a five-second window, the regen flash as it closes, then tick cycles,
+--  so every color in the config is actually visible before you commit)
 -- ---------------------------------------------------------------------
+local PREVIEW_FSR  = 5   -- seconds of the five-second window
+local PREVIEW_TICK = 6   -- seconds of tick cycling before it loops
+
 local function BuildPreview(panel)
 	-- The preview sits bottom-left at the bar's REAL size, not stretched.
 	local preview = CreateFrame("Frame", nil, panel, "BackdropTemplate")
@@ -392,12 +362,32 @@ local function BuildPreview(panel)
 	preview.timer = timer
 
 	preview.t = 0
-	preview.cycle = 5
 	preview:SetScript("OnUpdate", function(self, elapsed)
-		local cycle = self.cycle or 5
-		self.t = (self.t + elapsed) % cycle
-		local remaining = cycle - self.t
-		local frac = remaining / cycle
+		self.t = (self.t + elapsed) % (PREVIEW_FSR + PREVIEW_TICK)
+
+		local state, remaining, duration
+		if self.t < PREVIEW_FSR then
+			state, duration = "fsr", PREVIEW_FSR
+			remaining = PREVIEW_FSR - self.t
+		else
+			local since = self.t - PREVIEW_FSR
+			local flash = MT.Config.Get("regenFlash") or 0
+			state = (flash > 0 and since < flash) and "regen" or "tick"
+			duration = 2
+			remaining = duration - (since % duration)
+		end
+
+		if self.state ~= state then
+			self.state = state
+			local barCfg = MT.Config.Get("bar")
+			local c = (state == "fsr" and barCfg.fsrColor)
+				or (state == "regen" and barCfg.regenColor)
+				or barCfg.tickColor
+			sb:SetStatusBarColor(c[1], c[2], c[3], c[4])
+			label:SetText((state == "fsr") and MT.L["Five Second Rule"] or MT.L["Mana Tick"])
+		end
+
+		local frac = remaining / duration
 		if MT.Config.Get("fillDirection") == "fill" then
 			frac = 1 - frac
 		end
@@ -412,12 +402,10 @@ local function BuildPreview(panel)
 	end)
 
 	preview.Refresh = function()
-		local key = Panel.selectedBar or "fsr"
-		local barCfg = MT.Config.Get("bars." .. key)
-		-- Real size and real cadence of the bar being edited.
+		local barCfg = MT.Config.Get("bar")
+		-- Real size of the bar being edited.
 		preview:SetSize(barCfg.width, barCfg.height)
-		preview.cycle = (key == "tick") and 2 or 5
-		if preview.t >= preview.cycle then preview.t = 0 end
+		preview.state = nil       -- force the color / label to re-apply
 
 		if preview.SetBackdrop then
 			preview:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 })
@@ -426,9 +414,9 @@ local function BuildPreview(panel)
 			preview:SetBackdropBorderColor(border[1], border[2], border[3], border[4])
 		end
 
+		-- The fill color and the label belong to the state machine in
+		-- OnUpdate; clearing preview.state above makes it re-apply them.
 		sb:SetStatusBarTexture(MT.Media.Texture(MT.Config.Get("texture")))
-		local c = barCfg.color
-		sb:SetStatusBarColor(c[1], c[2], c[3], c[4])
 
 		local font = MT.Media.Font(MT.Config.Get("font"))
 		local size = MT.Config.Get("fontSize")
@@ -441,7 +429,6 @@ local function BuildPreview(panel)
 		timer:SetTextColor(tc[1], tc[2], tc[3], tc[4])
 		label:SetShown(MT.Config.Get("showLabel"))
 		timer:SetShown(MT.Config.Get("showTimerText"))
-		label:SetText(BarDisplayName(key))
 		spark:SetHeight(barCfg.height * 2.1)
 	end
 	AddRefresher(preview)
@@ -632,7 +619,7 @@ function Panel.Initialize()
 	Panel.tabButtons = {}
 
 	local tabs = {
-		{ name = L["Bars"], build = BuildBarsTab },
+		{ name = L["Bar"], build = BuildBarsTab },
 		{ name = L["Profiles"], build = BuildProfilesTab },
 	}
 
@@ -669,7 +656,7 @@ function Panel.Initialize()
 
 	Panel.preview = BuildPreview(win)
 
-	ShowTab(L["Bars"])
+	ShowTab(L["Bar"])
 
 	-- Refresh when settings change (including profile switches).
 	MT.Config.OnChange(Panel.RefreshAll)

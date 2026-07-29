@@ -37,8 +37,9 @@ ManaCore.isManaUser = false
 ManaCore.fsrActive  = false
 ManaCore.fsrStart   = 0
 ManaCore.fsrEnd     = 0
-ManaCore.fsrEndedAt = nil     -- GetTime() the window closed; drives the fade
+ManaCore.fsrEndedAt = nil     -- GetTime() the window closed; drives the flash
 ManaCore.tickAnchor = nil     -- GetTime() of the last accepted regen tick
+ManaCore.tickSynced = false   -- false while tickAnchor is only a provisional guess
 
 local lastMana                -- nil until the first observation
 local pendingCast             -- GetTime() of a mana-costing cast, unmatched
@@ -87,8 +88,13 @@ ManaCore.StartFSR = StartFSR
 -- and re-anchor when it does so small clock drift can't accumulate.
 local function NoteTick(now)
 	local anchor = ManaCore.tickAnchor
-	if not anchor then
-		ManaCore.tickAnchor = now
+
+	-- The first real gain after login or a zone change defines the grid.
+	-- Until then the anchor is only a placeholder that keeps the bar moving,
+	-- so it must not be allowed to reject the tick that would correct it.
+	if not anchor or not ManaCore.tickSynced then
+		ManaCore.tickAnchor  = now
+		ManaCore.tickSynced  = true
 		return
 	end
 
@@ -115,10 +121,14 @@ local function RefreshManaUser()
 	pendingCast  = nil
 	pendingSpend = nil
 
+	-- Start the tick clock on a placeholder so the bar has something to show
+	-- from the first frame; the next observed gain replaces it with the truth.
+	ManaCore.tickAnchor = GetTime()
+	ManaCore.tickSynced = false
+
 	if wasManaUser and not ManaCore.isManaUser then
 		ManaCore.fsrActive  = false
 		ManaCore.fsrEndedAt = nil
-		ManaCore.tickAnchor = nil
 	end
 end
 

@@ -16,11 +16,12 @@ local DEFAULT_PROFILE = "Default"
 --  Defaults (single source of truth; deep-merged into every profile)
 -- ---------------------------------------------------------------------
 local defaults = {
-	version       = 1,
+	version       = 2,
 
-	locked        = true,      -- movers hidden / bars click-through when true
+	enabled       = true,
+	locked        = true,      -- mover hidden / bar click-through when true
 
-	-- Shared style
+	-- Style
 	texture       = "ManaTime Flat",
 	font          = "Friz Quadrata TT",
 	fontSize      = 12,
@@ -32,9 +33,9 @@ local defaults = {
 	-- "fill":  bar starts empty and fills as the timer runs out.
 	fillDirection = "drain",
 
-	-- Seconds the bars take to fade away once the five-second rule ends.
-	-- The fade is what gives the regen color time to register.
-	fadeTime      = 0.75,
+	-- Seconds the regen color holds once the five-second window closes,
+	-- before the bar settles back into tick colors. 0 disables the flash.
+	regenFlash    = 0.75,
 
 	colors = {
 		bg     = { 0.05, 0.05, 0.05, 0.80 },
@@ -42,20 +43,15 @@ local defaults = {
 		text   = { 1.00, 1.00, 1.00, 1.00 },
 	},
 
-	-- Per-bar settings. `color` is the fill color for that specific bar;
-	-- the FSR bar additionally has `regenColor`, shown once the window ends.
-	bars = {
-		fsr = {
-			enabled = true, width = 260, height = 22,
-			point = "CENTER", relPoint = "CENTER", x = 0, y = -140,
-			color      = { 0.30, 0.55, 0.95, 1.00 },
-			regenColor = { 0.30, 0.85, 0.40, 1.00 },
-		},
-		tick = {
-			enabled = true, width = 260, height = 22,
-			point = "CENTER", relPoint = "CENTER", x = 0, y = -166,
-			color = { 0.55, 0.40, 0.90, 1.00 },
-		},
+	-- One bar, three states. It rides the two-second mana tick by default
+	-- and recolors to `fsr` for the five-second window, exactly like the
+	-- original FiveSecondRule bar.
+	bar = {
+		width = 260, height = 22,
+		point = "CENTER", relPoint = "CENTER", x = 0, y = -140,
+		tickColor  = { 0.55, 0.40, 0.90, 1.00 },   -- riding the mana tick
+		fsrColor   = { 0.30, 0.55, 0.95, 1.00 },   -- regen suspended
+		regenColor = { 0.30, 0.85, 0.40, 1.00 },   -- regen just resumed
 	},
 }
 Config.defaults = defaults
@@ -104,7 +100,7 @@ function Config.NotifyChanged()
 end
 
 -- ---------------------------------------------------------------------
---  Dotted-path get / set  (e.g. "bars.fsr.width", "colors.bg")
+--  Dotted-path get / set  (e.g. "bar.width", "colors.bg")
 -- ---------------------------------------------------------------------
 function Config.Get(path)
 	local node = Config.current

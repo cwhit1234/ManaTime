@@ -2,37 +2,28 @@ local addonName, MT = ...
 
 -- =====================================================================
 --  Bars.lua
---  StatusBar-based bars for the five-second rule and the mana tick,
---  styled live from the active profile, with a lock/unlock mover
---  overlay. Each bar is independently movable and stores its own anchor
---  in the profile.
+--  One StatusBar with three states, styled live from the active profile
+--  and repositioned by dragging while unlocked.
 --
---  Visibility is driven entirely by the five-second window: the bars
---  appear on a mana spend and fade out once regen resumes. While
---  unlocked they are forced visible and animate, so they can be placed
---  and styled without casting anything.
+--    tick   the resting state: the bar rides the server's two-second
+--           mana regen tick.
+--    fsr    a mana spend recolors the same bar and it counts down the
+--           five seconds of suspended regen.
+--    regen  a brief flash as the window closes and regen resumes,
+--           before the bar settles back into tick colors.
 -- =====================================================================
 
 local Bars = {}
 MT.Bars = Bars
 
-local BAR_KEYS = { "fsr", "tick" }
-
 local WHITE = [[Interface\Buttons\WHITE8X8]]
 local SPARK = [[Interface\CastingBar\UI-CastingBar-Spark]]
-
-local function LabelFor(key)
-	local L = MT.L
-	if key == "fsr" then return L["Five Second Rule"] end
-	return L["Mana Tick"]
-end
 
 -- ---------------------------------------------------------------------
 --  Frame construction
 -- ---------------------------------------------------------------------
-local function CreateBar(key)
-	local f = CreateFrame("Frame", "ManaTimeBar_" .. key, UIParent, "BackdropTemplate")
-	f.key = key
+local function CreateBar()
+	local f = CreateFrame("Frame", "ManaTimeBar", UIParent, "BackdropTemplate")
 	f:SetMovable(true)
 	f:SetClampedToScreen(true)
 	f:RegisterForDrag("LeftButton")
@@ -43,10 +34,10 @@ local function CreateBar(key)
 	f:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
 		local point, _, relPoint, x, y = self:GetPoint()
-		MT.Config.Set("bars." .. key .. ".point", point, true)
-		MT.Config.Set("bars." .. key .. ".relPoint", relPoint, true)
-		MT.Config.Set("bars." .. key .. ".x", x, true)
-		MT.Config.Set("bars." .. key .. ".y", y, true)
+		MT.Config.Set("bar.point", point, true)
+		MT.Config.Set("bar.relPoint", relPoint, true)
+		MT.Config.Set("bar.x", x, true)
+		MT.Config.Set("bar.y", y, true)
 	end)
 
 	local sb = CreateFrame("StatusBar", nil, f)
@@ -84,6 +75,7 @@ local function CreateBar(key)
 	end
 	mover.text = mover:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	mover.text:SetPoint("CENTER")
+	mover.text:SetText("ManaTime")
 	f.mover = mover
 
 	f:Hide()
@@ -93,10 +85,11 @@ end
 -- ---------------------------------------------------------------------
 --  Styling / layout
 -- ---------------------------------------------------------------------
-function Bars.ApplyStyle(bar)
-	local key = bar.key
+function Bars.ApplyStyle()
+	local bar = Bars.bar
+	if not bar then return end
 	local get = MT.Config.Get
-	local barCfg = get("bars." .. key)
+	local barCfg = get("bar")
 
 	bar:SetSize(barCfg.width, barCfg.height)
 
@@ -108,7 +101,7 @@ function Bars.ApplyStyle(bar)
 	end
 
 	bar.sb:SetStatusBarTexture(MT.Media.Texture(get("texture")))
-	bar._regen = nil                  -- force UpdateBar to re-apply the fill color
+	bar._state = nil                  -- force OnUpdate to re-apply the fill color
 
 	local font = MT.Media.Font(get("font"))
 	local size = get("fontSize")
@@ -121,64 +114,96 @@ function Bars.ApplyStyle(bar)
 	bar.timer:SetTextColor(tc[1], tc[2], tc[3], tc[4])
 	bar.label:SetShown(get("showLabel"))
 	bar.timer:SetShown(get("showTimerText"))
-	bar.label:SetText(LabelFor(key))
 
 	bar.spark:SetHeight(barCfg.height * 2.1)
 end
 
-function Bars.ApplyLayout(bar)
-	local barCfg = MT.Config.Get("bars." .. bar.key)
+function Bars.ApplyLayout()
+	local bar = Bars.bar
+	if not bar then return end
+	local barCfg = MT.Config.Get("bar")
 	bar:ClearAllPoints()
 	bar:SetPoint(barCfg.point or "CENTER", UIParent, barCfg.relPoint or "CENTER",
 		barCfg.x or 0, barCfg.y or 0)
 end
 
 function Bars.ApplyLock()
+	local bar = Bars.bar
+	if not bar then return end
 	local locked = MT.Config.Get("locked")
-	for _, bar in pairs(Bars.bars) do
-		bar:EnableMouse(not locked)
-		bar.mover.text:SetText(LabelFor(bar.key))
-		bar.mover:SetShown(not locked)
-	end
+	bar:EnableMouse(not locked)
+	bar.mover:SetShown(not locked)
 end
 
 function Bars.ApplyAll()
-	if not Bars.bars then return end
-	for _, bar in pairs(Bars.bars) do
-		Bars.ApplyStyle(bar)
-		Bars.ApplyLayout(bar)
-	end
+	if not Bars.bar then return end
+	Bars.ApplyStyle()
+	Bars.ApplyLayout()
 	Bars.ApplyLock()
 end
 
 -- ---------------------------------------------------------------------
 --  Per-frame update
 -- ---------------------------------------------------------------------
--- `remaining` counts down to zero; `duration` is the full span. `regen`
--- marks the moment the five-second window closed: the bar is filled solid
--- in the regen color so the shift is visible while it fades out.
-local function DrawBar(bar, remaining, duration, regen)
-	local frac
-	if regen then
-		frac = 1
+-- The fill color and the label both key off the state, so they are only
+-- touched on a transition rather than every frame.
+local function ApplyState(bar, state)
+	if bar._state == state then return end
+	bar._state = state
+
+	local barCfg = MT.Config.Get("bar")
+	local c
+	if state == "fsr" then
+		c = barCfg.fsrColor
+	elseif state == "regen" then
+		c = barCfg.regenColor
 	else
-		if not duration or duration <= 0 then duration = 1 end
-		if not remaining or remaining < 0 then remaining = 0 end
-		frac = remaining / duration
-		if frac > 1 then frac = 1 end
-		if MT.Config.Get("fillDirection") == "fill" then
-			frac = 1 - frac
+		c = barCfg.tickColor
+	end
+	bar.sb:SetStatusBarColor(c[1], c[2], c[3], c[4])
+
+	local L = MT.L
+	bar.label:SetText((state == "fsr") and L["Five Second Rule"] or L["Mana Tick"])
+end
+
+function Bars.OnUpdate()
+	local bar = Bars.bar
+	if not bar then return end
+
+	local core     = MT.ManaCore
+	local unlocked = not MT.Config.Get("locked")
+
+	local show = MT.Config.Get("enabled") and (core.isManaUser or unlocked)
+	bar:SetShown(show and true or false)
+	if not show then return end
+
+	-- State. The five-second window owns the bar while it runs; when it
+	-- closes the bar returns to the tick immediately and only the color
+	-- lingers, so the cue never costs you sight of the next tick.
+	local state, remaining, duration
+	if core.fsrActive then
+		state = "fsr"
+		remaining, duration = core.GetFSR()
+	else
+		remaining, duration = core.GetTick()
+		local flash = MT.Config.Get("regenFlash") or 0
+		if core.fsrEndedAt and flash > 0 and (GetTime() - core.fsrEndedAt) < flash then
+			state = "regen"
+		else
+			state = "tick"
 		end
 	end
-	bar.sb:SetValue(frac)
 
-	-- Only touch the vertex color when the state actually flips.
-	if bar._regen ~= regen then
-		bar._regen = regen
-		local barCfg = MT.Config.Get("bars." .. bar.key)
-		local c = (regen and barCfg.regenColor) or barCfg.color
-		bar.sb:SetStatusBarColor(c[1], c[2], c[3], c[4])
+	ApplyState(bar, state)
+
+	if not duration or duration <= 0 then duration = 1 end
+	if not remaining or remaining < 0 then remaining = 0 end
+	local frac = remaining / duration
+	if frac > 1 then frac = 1 end
+	if MT.Config.Get("fillDirection") == "fill" then
+		frac = 1 - frac
 	end
+	bar.sb:SetValue(frac)
 
 	local w = bar.sb:GetWidth() * frac
 	bar.spark:ClearAllPoints()
@@ -186,79 +211,7 @@ local function DrawBar(bar, remaining, duration, regen)
 	bar.spark:SetShown(frac > 0.001 and frac < 0.999)
 
 	if bar.timer:IsShown() then
-		bar.timer:SetFormattedText("%.1f", regen and 0 or remaining)
-	end
-end
-
-function Bars.OnUpdate(elapsed)
-	if not Bars.bars then return end
-
-	local core     = MT.ManaCore
-	local now      = GetTime()
-	local unlocked = not MT.Config.Get("locked")
-
-	local _, fsrDuration  = core.GetFSR()
-	local tickRem, tickDuration = core.GetTick()
-
-	-- The window closing does not hide the bars immediately: they hold the
-	-- regen color and fade, which is what makes the color shift readable.
-	-- StartFSR clears fsrEndedAt, so a re-cast cancels a running fade.
-	local fadeTime = MT.Config.Get("fadeTime") or 0
-	local fadeAlpha
-	if core.fsrEndedAt and fadeTime > 0 then
-		local since = now - core.fsrEndedAt
-		if since >= 0 and since < fadeTime then
-			fadeAlpha = 1 - (since / fadeTime)
-		end
-	end
-
-	local regen  = (not core.fsrActive) and (fadeAlpha ~= nil)
-	local live   = core.fsrActive or regen
-
-	-- Demo sweep so the bars can be positioned and styled without casting.
-	if unlocked then
-		Bars.demoT = ((Bars.demoT or 0) + elapsed) % fsrDuration
-	end
-	local demoT = Bars.demoT or 0
-
-	local alpha
-	if unlocked or core.fsrActive then
-		alpha = 1
-	else
-		alpha = fadeAlpha or 0
-	end
-
-	local fsrRemaining
-	if core.fsrActive then
-		fsrRemaining = core.GetFSR()
-	elseif regen then
-		fsrRemaining = 0
-	else
-		fsrRemaining = fsrDuration - demoT
-	end
-
-	-- The tick cadence is only known once a regen tick has been observed.
-	-- Until then the bar would be showing a guess, so it stays hidden --
-	-- except while unlocked, where it sweeps the demo clock instead.
-	local tickKnown = core.tickAnchor ~= nil
-	if unlocked and not tickKnown then
-		tickRem = tickDuration - (demoT % tickDuration)
-	end
-
-	for key, bar in pairs(Bars.bars) do
-		-- Unlocked bypasses the mana-user gate so the bars can always be placed.
-		local show = MT.Config.Get("bars." .. key .. ".enabled")
-			and (unlocked or (core.isManaUser and live and (key ~= "tick" or tickKnown)))
-		bar:SetShown(show and true or false)
-
-		if show then
-			bar:SetAlpha(alpha)
-			if key == "fsr" then
-				DrawBar(bar, fsrRemaining, fsrDuration, regen)
-			else
-				DrawBar(bar, tickRem, tickDuration, false)
-			end
-		end
+		bar.timer:SetFormattedText("%.1f", remaining)
 	end
 end
 
@@ -266,10 +219,7 @@ end
 --  Init
 -- ---------------------------------------------------------------------
 function Bars.Initialize()
-	Bars.bars = {}
-	for _, key in ipairs(BAR_KEYS) do
-		Bars.bars[key] = CreateBar(key)
-	end
+	Bars.bar = CreateBar()
 	MT.Config.OnChange(Bars.ApplyAll)
 	Bars.ApplyAll()
 end
