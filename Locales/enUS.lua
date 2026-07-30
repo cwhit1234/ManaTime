@@ -57,7 +57,7 @@ L["New profile name"] = "New profile name"
 
 -- Slash / messages
 L["Commands:"] = "Commands:"
-L["/mt config - open options"] = "/mt config - open options"
-L["/mt unlock - unlock bars for moving"] = "/mt unlock - unlock the bar for moving"
-L["/mt lock - lock bars"] = "/mt lock - lock the bar"
-L["/mt toggle - toggle lock"] = "/mt toggle - toggle lock"
+L["/manatime config - open options"] = "/manatime config - open options"
+L["/manatime unlock - unlock the bar for moving"] = "/manatime unlock - unlock the bar for moving"
+L["/manatime lock - lock the bar"] = "/manatime lock - lock the bar"
+L["/manatime toggle - toggle lock"] = "/manatime toggle - toggle lock"

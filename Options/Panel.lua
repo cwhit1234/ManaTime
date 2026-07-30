@@ -648,7 +648,7 @@ function Panel.Initialize()
 	-- Refresh when settings change (including profile switches).
 	MT.Config.OnChange(Panel.RefreshAll)
 
-	-- /mt toggles the window.
+	-- /manatime toggles the window.
 	MT.OpenConfig = function()
 		if win:IsShown() then
 			win:Hide()

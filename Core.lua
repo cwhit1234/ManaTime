@@ -70,8 +70,9 @@ local function SetLocked(locked)
 end
 MT.SetLocked = SetLocked
 
+-- Only /manatime. The short /mt is already taken in-game, and claiming it
+-- would quietly break whatever the player expects it to do.
 SLASH_MANATIME1 = "/manatime"
-SLASH_MANATIME2 = "/mt"
 local PREFIX = "|cff33aaffManaTime|r"
 
 SlashCmdList["MANATIME"] = function(msg)
@@ -93,9 +94,9 @@ SlashCmdList["MANATIME"] = function(msg)
 		end
 	else
 		print(PREFIX .. " " .. L["Commands:"])
-		print("  " .. L["/mt config - open options"])
-		print("  " .. L["/mt unlock - unlock bars for moving"])
-		print("  " .. L["/mt lock - lock bars"])
-		print("  " .. L["/mt toggle - toggle lock"])
+		print("  " .. L["/manatime config - open options"])
+		print("  " .. L["/manatime unlock - unlock the bar for moving"])
+		print("  " .. L["/manatime lock - lock the bar"])
+		print("  " .. L["/manatime toggle - toggle lock"])
 	end
 end
