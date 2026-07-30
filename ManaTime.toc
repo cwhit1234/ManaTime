@@ -8,6 +8,7 @@
 ## IconTexture: Interface\Icons\Spell_Nature_ManaRegenTotem
 ## X-Category: Mana
 ## X-License: MIT
+## X-Curse-Project-ID: 1631208
 
 # Embedded libraries (LibStub -> CallbackHandler-1.0 -> LibSharedMedia-3.0)
 embeds.xml
